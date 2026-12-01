@@ -44,6 +44,12 @@ inesperadas — um bug interno não escapa em outro formato.
 | `render_template_not_found` | 404 | A automação do token não cadastrou template de montagem com esse nome. Desde a API 0.10.0. Ver [Templates de montagem](templates.md). |
 | `invalid_render_template` | 400 | A definição do template foge da gramática ou do perfil do tipo (um `view` lendo `delivery.id`, por exemplo); ou a montagem falhou na prévia. |
 | `invalid_render_template_name` | 400 | O nome do template foge de `[A-Za-z0-9][A-Za-z0-9._-]*` ou passa de 200 caracteres. |
+| `invalid_conditions` | 400 | A lista de `conditions` foge da gramática (operador desconhecido, `value` de forma errada, grupo vazio, profundidade acima de 3) ou passa do teto de condições. Nada foi gravado. Ver [Conditions por template](conditions.md). |
+| `conditions_not_found` | 404 | A automação do token não gravou `conditions` para esse template. |
+| `invalid_import_file` | 400 | A planilha da importação não é um `.xlsx`, `.csv` ou `.txt` legível, está vazia, tem coluna sem nome ou repetida, ou uma coluna escolhida (`case_id_column`, `status_column`, `started_at_column`) não existe nela. |
+| `ambiguous_source_schema` | 400 | Sem `source_schema` informado, mais de um schema da automação combina com as colunas da planilha. A mensagem lista os candidatos. |
+| `import_file_too_large` | 413 | O corpo da importação passa de `CASEHUB_IMPORT_MAX_FILE_BYTES` (10 MB por padrão). Recusado antes de ler o corpo. Sem `Content-Length`, a resposta é `411 invalid_request`. |
+| `import_too_many_rows` | 413 | A planilha passa de `CASEHUB_IMPORT_MAX_ROWS` linhas (5000 por padrão). Nada foi gravado, nem o schema: divida o arquivo. |
 | `render_template_in_use` | 409 | Há assinatura usando o template — ele não é removido nem muda de tipo, e nada foi alterado. |
 | `internal_error` | 500 | Falha inesperada do serviço. |
 

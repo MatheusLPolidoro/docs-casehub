@@ -44,6 +44,12 @@ failures too — an internal bug does not escape in another format.
 | `render_template_not_found` | 404 | The token's automation has not registered a render template with that name. Since API 0.10.0. See [Render templates](templates.md). |
 | `invalid_render_template` | 400 | The template definition falls outside the grammar or its kind's profile (a `view` reading `delivery.id`, for instance); or rendering failed in the preview. |
 | `invalid_render_template_name` | 400 | The template name falls outside `[A-Za-z0-9][A-Za-z0-9._-]*` or is longer than 200 characters. |
+| `invalid_conditions` | 400 | The `conditions` list breaks the grammar (unknown operator, wrong `value` shape, empty group, depth above 3) or exceeds the condition cap. Nothing was saved. See [Conditions per template](conditions.en.md). |
+| `conditions_not_found` | 404 | The token's automation has no `conditions` saved for that template. |
+| `invalid_import_file` | 400 | The import spreadsheet is not a readable `.xlsx`, `.csv` or `.txt`, is empty, has an unnamed or repeated column, or a chosen column (`case_id_column`, `status_column`, `started_at_column`) is not in it. |
+| `ambiguous_source_schema` | 400 | With no `source_schema` given, more than one of the automation's schemas matches the spreadsheet columns. The message lists the candidates. |
+| `import_file_too_large` | 413 | The import body is over `CASEHUB_IMPORT_MAX_FILE_BYTES` (10 MB by default). Refused before the body is read. Without `Content-Length`, the answer is `411 invalid_request`. |
+| `import_too_many_rows` | 413 | The spreadsheet has more than `CASEHUB_IMPORT_MAX_ROWS` rows (5000 by default). Nothing was written, not even the schema: split the file. |
 | `render_template_in_use` | 409 | A subscription uses the template — it is not removed nor changes kind, and nothing was changed. |
 | `internal_error` | 500 | Unexpected service failure. |
 
