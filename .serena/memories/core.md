@@ -2,7 +2,7 @@
 
 Documentação central do ecossistema CaseHub (a API `fast-casehub` e o SDK
 `casehub`). mkdocs-material, **português e inglês**, versionada por `mike` — a versão
-do site é própria (`VERSION`, hoje `1.9.0`), **não** a da API nem a do SDK, porque ele
+do site é própria (`VERSION`, hoje `1.10.0`), **não** a da API nem a do SDK, porque ele
 documenta os dois com números diferentes.
 
 **Publicada em dois lugares, a partir do mesmo `main`** (2026-08-21):
@@ -298,6 +298,9 @@ Change `adicionar-status-customizado` do `fast-casehub`, nos dois idiomas:
 página delas nem entrada em `mudancas`. Por isso a
 `custom_status_column` da importação também ficou de fora. Fica para
 uma atualização própria.
+
+No corte (2026-12-01), `VERSION` 1.9.0 → 1.10.0, e selos, aviso da capa,
+instalação e "Versões atuais" em API 0.15.0 / SDK 0.13.0.
 
 Conferido: `mkdocs build --strict` verde e a estrutura pt/en idêntica.
 
