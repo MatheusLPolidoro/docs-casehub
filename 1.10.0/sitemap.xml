@@ -64,6 +64,13 @@
         <xhtml:link rel="alternate" hreflang="en" href="Noneen/api/autenticacao/"/>
     </url>
     <url>
+        <loc>Noneapi/conditions/</loc>
+        <lastmod>2026-12-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt" href="Noneapi/conditions/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="Noneen/api/conditions/"/>
+    </url>
+    <url>
         <loc>Noneapi/endpoints/</loc>
         <lastmod>2026-12-01</lastmod>
         <changefreq>daily</changefreq>
@@ -209,6 +216,13 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="Noneen/api/autenticacao/"/>
         <xhtml:link rel="alternate" hreflang="pt" href="Noneapi/autenticacao/"/>
+    </url>
+    <url>
+        <loc>Noneen/api/conditions/</loc>
+        <lastmod>2026-12-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="Noneen/api/conditions/"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="Noneapi/conditions/"/>
     </url>
     <url>
         <loc>Noneen/api/endpoints/</loc>

@@ -738,6 +738,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../conditions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conditions por template
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../webhooks/" class="md-nav__link">
         
   
@@ -1520,6 +1548,36 @@ inesperadas — um bug interno não escapa em outro formato.</p>
 <td><code>invalid_render_template_name</code></td>
 <td style="text-align: center;">400</td>
 <td>O nome do template foge de <code>[A-Za-z0-9][A-Za-z0-9._-]*</code> ou passa de 200 caracteres.</td>
+</tr>
+<tr>
+<td><code>invalid_conditions</code></td>
+<td style="text-align: center;">400</td>
+<td>A lista de <code>conditions</code> foge da gramática (operador desconhecido, <code>value</code> de forma errada, grupo vazio, profundidade acima de 3) ou passa do teto de condições. Nada foi gravado. Ver <a href="../conditions/">Conditions por template</a>.</td>
+</tr>
+<tr>
+<td><code>conditions_not_found</code></td>
+<td style="text-align: center;">404</td>
+<td>A automação do token não gravou <code>conditions</code> para esse template.</td>
+</tr>
+<tr>
+<td><code>invalid_import_file</code></td>
+<td style="text-align: center;">400</td>
+<td>A planilha da importação não é um <code>.xlsx</code>, <code>.csv</code> ou <code>.txt</code> legível, está vazia, tem coluna sem nome ou repetida, ou uma coluna escolhida (<code>case_id_column</code>, <code>status_column</code>, <code>started_at_column</code>) não existe nela.</td>
+</tr>
+<tr>
+<td><code>ambiguous_source_schema</code></td>
+<td style="text-align: center;">400</td>
+<td>Sem <code>source_schema</code> informado, mais de um schema da automação combina com as colunas da planilha. A mensagem lista os candidatos.</td>
+</tr>
+<tr>
+<td><code>import_file_too_large</code></td>
+<td style="text-align: center;">413</td>
+<td>O corpo da importação passa de <code>CASEHUB_IMPORT_MAX_FILE_BYTES</code> (10 MB por padrão). Recusado antes de ler o corpo. Sem <code>Content-Length</code>, a resposta é <code>411 invalid_request</code>.</td>
+</tr>
+<tr>
+<td><code>import_too_many_rows</code></td>
+<td style="text-align: center;">413</td>
+<td>A planilha passa de <code>CASEHUB_IMPORT_MAX_ROWS</code> linhas (5000 por padrão). Nada foi gravado, nem o schema: divida o arquivo.</td>
 </tr>
 <tr>
 <td><code>render_template_in_use</code></td>

@@ -738,6 +738,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../conditions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conditions per template
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../webhooks/" class="md-nav__link">
         
   
@@ -1520,6 +1548,36 @@ failures too — an internal bug does not escape in another format.</p>
 <td><code>invalid_render_template_name</code></td>
 <td style="text-align: center;">400</td>
 <td>The template name falls outside <code>[A-Za-z0-9][A-Za-z0-9._-]*</code> or is longer than 200 characters.</td>
+</tr>
+<tr>
+<td><code>invalid_conditions</code></td>
+<td style="text-align: center;">400</td>
+<td>The <code>conditions</code> list breaks the grammar (unknown operator, wrong <code>value</code> shape, empty group, depth above 3) or exceeds the condition cap. Nothing was saved. See <a href="../conditions/">Conditions per template</a>.</td>
+</tr>
+<tr>
+<td><code>conditions_not_found</code></td>
+<td style="text-align: center;">404</td>
+<td>The token's automation has no <code>conditions</code> saved for that template.</td>
+</tr>
+<tr>
+<td><code>invalid_import_file</code></td>
+<td style="text-align: center;">400</td>
+<td>The import spreadsheet is not a readable <code>.xlsx</code>, <code>.csv</code> or <code>.txt</code>, is empty, has an unnamed or repeated column, or a chosen column (<code>case_id_column</code>, <code>status_column</code>, <code>started_at_column</code>) is not in it.</td>
+</tr>
+<tr>
+<td><code>ambiguous_source_schema</code></td>
+<td style="text-align: center;">400</td>
+<td>With no <code>source_schema</code> given, more than one of the automation's schemas matches the spreadsheet columns. The message lists the candidates.</td>
+</tr>
+<tr>
+<td><code>import_file_too_large</code></td>
+<td style="text-align: center;">413</td>
+<td>The import body is over <code>CASEHUB_IMPORT_MAX_FILE_BYTES</code> (10 MB by default). Refused before the body is read. Without <code>Content-Length</code>, the answer is <code>411 invalid_request</code>.</td>
+</tr>
+<tr>
+<td><code>import_too_many_rows</code></td>
+<td style="text-align: center;">413</td>
+<td>The spreadsheet has more than <code>CASEHUB_IMPORT_MAX_ROWS</code> rows (5000 by default). Nothing was written, not even the schema: split the file.</td>
 </tr>
 <tr>
 <td><code>render_template_in_use</code></td>
