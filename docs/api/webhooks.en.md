@@ -87,6 +87,7 @@ curl -sX POST https://casehub.internal/v1/webhooks \
 | `url` | string | — | Destination. Absolute `http` or `https`. **Required.** |
 | `environment` | enum | all | Rule: only cases in that environment. |
 | `status` | enum | all | Rule: only cases in that status. |
+| `custom_status` | string | all | Rule: only cases with that [custom status](endpoints.md#custom-status), by exact equality. A single value, like `status`. Since API 0.15.0. |
 | `batch_ref` | string | all | Rule. |
 | `source_schema` | string | all | Rule. |
 | `source_filters` | object | `{}` | Equalities over `source_record` — the same as `filter=key=value`. |
@@ -101,7 +102,10 @@ curl -sX POST https://casehub.internal/v1/webhooks \
 
 Every omitted rule means **all**: a subscription with no rules receives
 everything its automation produces. Wanting two statuses means
-registering two webhooks — the same you would do with two `GET`s.
+registering two webhooks — the same you would do with two `GET`s. The
+same goes for `custom_status`: the listing accepts several values, the
+subscription, one. In the subscription's `PATCH`, an omitted
+`custom_status` keeps the rule, and `null` clears it.
 
 !!! danger "The `secret` in the response is the only time it travels"
     Store it right away. No `GET` returns a secret, and there is no way
@@ -196,6 +200,10 @@ group counts as one.
     in the log when accepting such a registration, but does not reject
     it.
 
+    The same holds for the state rules, `status` and `custom_status`:
+    the state usually changes after creation. Since API 0.15.0, they
+    produce the same warning with `cursor_field: created`.
+
 !!! warning "The rule is re-evaluated at delivery time"
     If you tighten a rule with a `PATCH`, whatever was already queued and
     stopped matching ends up `abandoned`, with the reason in the delivery
@@ -275,6 +283,7 @@ X-Casehub-Signature: t=<epoch>,v1=<hmac_sha256_hex>
     "automation": "minha-automacao",
     "case_id": "a1b2c3",
     "status": "concluido",
+    "custom_status": "faturado",
     "batch_ref": "lote-a",
     "source_schema": "origem.v1",
     "source_record": {"referencia": "REF-12345"},
@@ -295,6 +304,11 @@ is the `fields` projection, or nothing with `include_source: false`.
 
 The event type is **derived from the case stamps**: `case.created` while
 `created_at == updated_at`, `case.updated` after that.
+
+!!! warning "The `case` object may gain keys in a minor version"
+    That is what happened with `custom_status` in API 0.15.0: the object
+    started carrying it, with `null` when the case has none. Whoever
+    validates the payload with a strict schema must accept a new key.
 
 ---
 

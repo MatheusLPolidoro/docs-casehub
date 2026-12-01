@@ -60,7 +60,7 @@ exists wins:
 | `list-cases` | Lists cases, with filters. |
 | `get-case` | Fetches one case by its key. |
 | `upsert-case` | Creates/updates a case. |
-| `patch-case-status` | Changes only a case's status. |
+| `patch-case-status` | Changes only a case's state: the status, the custom status (API 0.15.0+) or both. |
 | `upsert-cases-batch` | Publishes a batch from JSON. |
 | `upsert-attachment` | Stores or replaces a case attachment from a file. |
 | `list-attachments` | Lists the case's attachments, without the content. |
@@ -124,18 +124,56 @@ service is actually usable, use `readiness`.
 `--filter key=value` filters by `source_record` content, and is
 repeatable: `--filter uf=SP --filter origem.id=42`.
 
-### Changing only the status
+### Changing only the state
 
 ```bash
 casehub patch-case-status --environment prod --automation minha-automacao \
   --case-id a1b2c3 --status cancelado --expected-status aberto
 ```
 
-`patch-case-status` changes **only** the status and, unlike
-`upsert-case`, does **not** create the case: a `case_id` that does not
-exist answers 404. With `--expected-status`, the change only happens if
-the current state matches; otherwise it answers 409 and nothing is
-written.
+`patch-case-status` changes **only** the state — `--status`,
+`--custom-status` (API 0.15.0+) or both — and, unlike `upsert-case`,
+does **not** create the case: a `case_id` that does not exist answers
+404. With `--expected-status` or `--expected-custom-status`, the change
+only happens if the current state matches; otherwise it answers 409 and
+nothing is written.
+
+### Custom status
+
+Since SDK 0.13.0, with API 0.15.0 or later. The
+[custom status](../api/endpoints.md#custom-status) is the publisher's own
+control state, independent of the status:
+
+```bash
+casehub upsert-case --environment prod --automation minha-automacao \
+  --case-id a1b2c3 --status em_andamento \
+  --started-at 2026-12-01T09:00:00-03:00 --custom-status aguardando_retorno
+casehub patch-case-status --environment prod --automation minha-automacao \
+  --case-id a1b2c3 --custom-status aprovado --expected-custom-status aguardando_retorno
+casehub patch-case-status --environment prod --automation minha-automacao \
+  --case-id a1b2c3 --clear-custom-status
+casehub list-cases --environment prod --custom-status aguardando_retorno --custom-status aprovado
+casehub count-cases --environment prod --group-by custom_status
+```
+
+| Option | Command | What it does |
+|---|---|---|
+| `--custom-status` | `upsert-case` | Stores the custom status. Omitted, the stored one does not change. |
+| `--custom-status` | `patch-case-status` | The new custom status. With it, or with `--clear-custom-status`, `--status` is optional. |
+| `--clear-custom-status` | `patch-case-status` | Clears the custom status (sends `null`). |
+| `--expected-custom-status` | `patch-case-status` | Only changes if the current custom status is this one; otherwise 409, and nothing is written. |
+| `--expect-no-custom-status` | `patch-case-status` | Only changes if the case has no custom status yet. |
+| `--custom-status` | `list-cases`, `count-cases` | Filters by exact equality. Repeatable: matches any of the values. |
+
+`--clear-custom-status` excludes `--custom-status`, and
+`--expect-no-custom-status` excludes `--expected-custom-status`: both
+together are a usage error, and the CLI stops without calling the API. In
+`upsert-cases-batch`, the field goes in the items' own JSON.
+
+The `list-cases` table has a **Custom Status** column, with a dash when
+the case has none — or when the API, older than 0.15.0, does not send the
+key. `count-cases --group-by custom_status` shows the values in use, with
+each one's count.
 
 ### Publishing a batch from a file
 
@@ -210,14 +248,15 @@ item.
 </div>
 </div>
 
-`--group-by` accepts `environment`, `status`, `source_schema` and, with
-API 0.11.0 or later, `batch_ref`, and can be repeated; `--filter` works as
-in the listing. Without `--group-by`, only the total comes out. For each
+`--group-by` accepts `environment`, `status`, `source_schema`, with API
+0.11.0 or later, `batch_ref` and, with API 0.15.0 or later,
+`custom_status`, and can be repeated; `--filter` works as in the
+listing. Without `--group-by`, only the total comes out. For each
 batch's total, use `--group-by batch_ref` alone.
 
 With API 0.12.0 or later, `--search` looks for a term in any value of
-the record, in `case_id` and in `batch_ref`, in `list-cases` and in
-`count-cases`:
+the record, in `case_id`, in `batch_ref` and, with API 0.15.0 or later,
+in `custom_status`, in `list-cases` and in `count-cases`:
 
 ```bash
 casehub list-cases --environment prod --search maria --started-from 2026-11-01T00:00:00-03:00

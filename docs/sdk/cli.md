@@ -60,7 +60,7 @@ vence:
 | `list-cases` | Lista casos, com filtros. |
 | `get-case` | Consulta um caso pela chave. |
 | `upsert-case` | Cria/atualiza um caso. |
-| `patch-case-status` | Troca só o status de um caso. |
+| `patch-case-status` | Troca só o estado de um caso: o status, o status customizado (API 0.15.0+) ou os dois. |
 | `upsert-cases-batch` | Publica um lote a partir de JSON. |
 | `upsert-attachment` | Grava ou substitui um anexo do caso a partir de um arquivo. |
 | `list-attachments` | Lista os anexos do caso, sem o conteúdo. |
@@ -123,17 +123,55 @@ realmente utilizável, use `readiness`.
 `--filter chave=valor` filtra por conteúdo do `source_record`, e é
 repetível: `--filter uf=SP --filter origem.id=42`.
 
-### Trocando só o status
+### Trocando só o estado
 
 ```bash
 casehub patch-case-status --environment prod --automation minha-automacao \
   --case-id a1b2c3 --status cancelado --expected-status aberto
 ```
 
-`patch-case-status` troca **só** o status e, ao contrário de
+`patch-case-status` troca **só** o estado — `--status`,
+`--custom-status` (API 0.15.0+) ou os dois — e, ao contrário de
 `upsert-case`, **não cria** o caso: um `case_id` inexistente responde
-404. Com `--expected-status`, a troca só acontece se o estado atual
-bater; senão responde 409 e nada é escrito.
+404. Com `--expected-status` ou `--expected-custom-status`, a troca só
+acontece se o estado atual bater; senão responde 409 e nada é escrito.
+
+### Status customizado
+
+Desde o SDK 0.13.0, com a API 0.15.0 ou superior. O
+[status customizado](../api/endpoints.md#status-customizado) é o estado
+de controle próprio de quem publica, independente do status:
+
+```bash
+casehub upsert-case --environment prod --automation minha-automacao \
+  --case-id a1b2c3 --status em_andamento \
+  --started-at 2026-12-01T09:00:00-03:00 --custom-status aguardando_retorno
+casehub patch-case-status --environment prod --automation minha-automacao \
+  --case-id a1b2c3 --custom-status aprovado --expected-custom-status aguardando_retorno
+casehub patch-case-status --environment prod --automation minha-automacao \
+  --case-id a1b2c3 --clear-custom-status
+casehub list-cases --environment prod --custom-status aguardando_retorno --custom-status aprovado
+casehub count-cases --environment prod --group-by custom_status
+```
+
+| Opção | Comando | O que faz |
+|---|---|---|
+| `--custom-status` | `upsert-case` | Grava o status customizado. Omitida, o gravado não muda. |
+| `--custom-status` | `patch-case-status` | O novo status customizado. Com ela, ou com `--clear-custom-status`, `--status` é opcional. |
+| `--clear-custom-status` | `patch-case-status` | Limpa o status customizado (manda `null`). |
+| `--expected-custom-status` | `patch-case-status` | Só troca se o status customizado atual for este; senão 409, e nada é escrito. |
+| `--expect-no-custom-status` | `patch-case-status` | Só troca se o caso ainda não tiver status customizado. |
+| `--custom-status` | `list-cases`, `count-cases` | Filtra por igualdade exata. Repetível: casa qualquer um dos valores. |
+
+`--clear-custom-status` exclui `--custom-status`, e
+`--expect-no-custom-status` exclui `--expected-custom-status`: as duas
+juntas são erro de uso, e a CLI para sem chamar a API. No
+`upsert-cases-batch`, o campo vai no próprio JSON dos itens.
+
+A tabela de `list-cases` tem a coluna **Custom Status**, com um traço
+quando o caso não tem — ou quando a API, anterior à 0.15.0, não traz a
+chave. `count-cases --group-by custom_status` mostra os valores em uso,
+com a contagem de cada um.
 
 ### Publicando um lote de um arquivo
 
@@ -204,14 +242,14 @@ corpo e o registro é substituído, como sempre. No lote,
 </div>
 </div>
 
-`--group-by` aceita `environment`, `status`, `source_schema` e, com a
-API 0.11.0 ou superior, `batch_ref`, e é repetível; `--filter` funciona
-como na listagem. Sem `--group-by`, sai só o total. Para o total de cada
+`--group-by` aceita `environment`, `status`, `source_schema`, com a
+API 0.11.0 ou superior, `batch_ref` e, com a API 0.15.0 ou superior,
+`custom_status`, e é repetível; `--filter` funciona como na listagem. Sem `--group-by`, sai só o total. Para o total de cada
 lote, use `--group-by batch_ref` sozinho.
 
 Com a API 0.12.0 ou superior, `--search` procura um termo em qualquer
-valor do registro, no `case_id` e no `batch_ref`, em `list-cases` e em
-`count-cases`:
+valor do registro, no `case_id`, no `batch_ref` e, com a API 0.15.0 ou
+superior, no `custom_status`, em `list-cases` e em `count-cases`:
 
 ```bash
 casehub list-cases --environment prod --search maria --started-from 2026-11-01T00:00:00-03:00
