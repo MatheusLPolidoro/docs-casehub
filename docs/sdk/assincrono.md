@@ -71,6 +71,13 @@ Os da API 0.10.0 também: os seis métodos de template
 `render_template` em `get_case` e `list_cases`. Ver
 [Cliente síncrono](cliente.md#templates-de-montagem).
 
+E os da API 0.15.0, desde o SDK 0.13.0: `custom_status` em
+`upsert_case`, nos itens do lote, em `list_cases` e em `count_cases`,
+`custom_status` e `expected_custom_status` em `patch_case_status`, o
+sentinela `CLEAR` e `list_custom_statuses` — aqui,
+`await client.list_custom_statuses(source_schema='registro.v1')`. Ver
+[Cliente síncrono](cliente.md#status-customizado).
+
 ## Compartilhando entre tarefas concorrentes
 
 `httpx.AsyncClient` é *task-safe*, então uma única instância pode ser

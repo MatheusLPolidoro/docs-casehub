@@ -2,7 +2,7 @@
 
 Documentação central do ecossistema CaseHub (a API `fast-casehub` e o SDK
 `casehub`). mkdocs-material, **português e inglês**, versionada por `mike` — a versão
-do site é própria (`VERSION`, hoje `1.9.0`), **não** a da API nem a do SDK, porque ele
+do site é própria (`VERSION`, hoje `1.10.0`), **não** a da API nem a do SDK, porque ele
 documenta os dois com números diferentes.
 
 **Publicada em dois lugares, a partir do mesmo `main`** (2026-08-21):
@@ -272,6 +272,37 @@ cursor e os operadores `exists`/`not_exists`/`ne` nao tem metodo nem
 flag. O cursor atravessa em runtime (`**params` repassa o que nao e
 `None`), mas nao esta em `ListCasesParams` — verificado rodando
 `_build_list_query`.
+
+### Status customizado — API 0.15.0 e SDK 0.13.0, site 1.10.0 (2026-12-01)
+
+Change `adicionar-status-customizado` do `fast-casehub`, nos dois idiomas:
+- **`api/endpoints`**: seção "Status customizado" (tabela da regra), o
+  `PATCH` virou "trocar só o estado" (`custom_status`,
+  `expected_custom_status`, `null` = ainda não tem), o filtro na
+  listagem e nos totais, `group_by=custom_status` e a receita "quais
+  valores existem" pelos totais (não há rota própria, decisão do
+  usuário);
+- **`api/webhooks`** (regra `custom_status`, aviso de cursor `created`,
+  chave nova no `case`), **`api/erros`** (`status_conflict` também do
+  `expected_custom_status`), **`operacao/observabilidade`**
+  (`custom_status` na lista de permissão, e o teto da busca 15 → 120 s);
+- **`sdk/cliente`**, **`sdk/assincrono`** e **`sdk/cli`**: `CLEAR`,
+  `list_custom_statuses`, `TruncatedResultError` (sétima exceção) e as
+  opções novas da CLI; o `timeout` de 30 s do SDK corta antes do teto de
+  120 s da busca;
+- **`mudancas`**: seção com três abas (status customizado, teto da
+  busca, SDK 0.13.0).
+
+**Lacuna conhecida**: o site nunca documentou a API 0.13.0 e 0.14.0
+(conditions por template, `/v1/imports` com Excel, CSV e TXT): não há
+página delas nem entrada em `mudancas`. Por isso a
+`custom_status_column` da importação também ficou de fora. Fica para
+uma atualização própria.
+
+No corte (2026-12-01), `VERSION` 1.9.0 → 1.10.0, e selos, aviso da capa,
+instalação e "Versões atuais" em API 0.15.0 / SDK 0.13.0.
+
+Conferido: `mkdocs build --strict` verde e a estrutura pt/en idêntica.
 
 ### Busca textual e query redigida — API 0.12.0 e SDK 0.12.0, site 1.9.0 (2026-11-09)
 

@@ -65,6 +65,7 @@ repassa ao provedor de identidade.
 | `download_attachment(...)` | `GET /v1/cases/{env}/{automation}/{case_id}/attachments/{name}` |
 | `delete_attachment(...)` | `DELETE /v1/cases/{env}/{automation}/{case_id}/attachments/{name}` |
 | `count_cases(...)` | `GET /v1/cases/totals` (API 0.9.0+) |
+| `list_custom_statuses(...)` | `GET /v1/cases/totals?group_by=custom_status` (API 0.15.0+) |
 | `upsert_source_schema(...)` | `PUT /v1/source-schemas/{name}` (API 0.9.0+) |
 | `get_source_schema(...)` | `GET /v1/source-schemas/{name}` |
 | `list_source_schemas()` | `GET /v1/source-schemas` |
@@ -79,9 +80,9 @@ repassa ao provedor de identidade.
 | `preview_render_template_draft(...)` | `POST /v1/render-templates/preview` |
 | `close()` | Fecha a sessão HTTP. |
 
-Devolvem o JSON da resposta como `dict`, com duas exceções:
-`download_attachment` devolve os `bytes` do anexo, e `delete_attachment`
-devolve `None`.
+Devolvem o JSON da resposta como `dict`, com três exceções:
+`download_attachment` devolve os `bytes` do anexo, `delete_attachment`
+devolve `None`, e `list_custom_statuses`, uma lista de textos.
 
 !!! info "As rotas de webhook não têm método no SDK"
     `/v1/webhooks*` se chama por HTTP direto, com o mesmo `Bearer`. Ver
@@ -181,7 +182,7 @@ completa está em [Endpoints](../api/endpoints.md#merge-do-source_record).
     a API antiga recusa com `400` em vez de substituir em silêncio. Sem o
     parâmetro, nada vai no corpo, e a escrita é a de sempre.
 
-### Trocando só o status
+### Trocando só o estado
 
 `patch_case_status` existe porque `upsert_case` e `upsert_cases_batch`
 exigem `status` **e** `started_at`: corrigir só o estado obrigaria a ler
@@ -201,6 +202,12 @@ client.patch_case_status(
 `expected_status` fecha essa janela sem exigir a leitura: se o estado
 atual não bater, a API responde 409 e **não escreve nada**. Omitido, a
 troca é incondicional.
+
+Desde o SDK 0.13.0, com a API 0.15.0 ou superior, `status` é opcional, e
+o método troca também o status customizado, com `custom_status` e
+`expected_custom_status` nomeados — ver
+[Status customizado](#status-customizado). A chamada posicional de antes
+continua igual.
 
 ```python
 from casehub.exceptions import APIHTTPError
@@ -251,8 +258,8 @@ Sem `include='source_record'`, os itens vêm sem o JSON.
     `ListCasesParams` declara `environment`, `automation`, `status`,
     `batch_ref`, `source_schema`, `started_from`, `started_to`,
     `include`, `page`, `page_size`, desde o SDK 0.8.0 `render_with` e,
-    desde o SDK 0.10.0, `render_template` e `render_connection`, e,
-    desde o SDK 0.12.0, `search`.
+    desde o SDK 0.10.0, `render_template` e `render_connection`, desde
+    o SDK 0.12.0, `search` e, desde o SDK 0.13.0, `custom_status`.
 
     Os parâmetros de cursor (`created_since`, `updated_since`), os
     operadores de conteúdo — `exists`, `not_exists`, `ne` e, desde a
@@ -281,9 +288,10 @@ totais = client.count_cases(
 ```
 
 Aceita os mesmos filtros de `list_cases`. `group_by` aceita
-`environment`, `status`, `source_schema` e, com a API 0.11.0 ou
-superior, `batch_ref`, como texto ou lista, e `conditions` em lista ou
-dicionário é serializado em JSON pela lib. Ver
+`environment`, `status`, `source_schema`, com a API 0.11.0 ou superior,
+`batch_ref` e, com a API 0.15.0 ou superior, `custom_status`, como texto
+ou lista, e `conditions` em lista ou dicionário é serializado em JSON
+pela lib. Ver
 [Endpoints](../api/endpoints.md#get-totais).
 
 Num painel por lote, o total de cada lote vem de
@@ -294,9 +302,9 @@ ter o total: com `truncated` verdadeiro, o último lote vem pela metade.
 ### Procurando um termo
 
 Desde o SDK 0.12.0, com a API 0.12.0 ou superior. `search` procura o
-termo como parte de qualquer valor do `source_record`, do `case_id` ou do
-`batch_ref`, sem saber o campo, e vale em `list_cases` e em
-`count_cases`:
+termo como parte de qualquer valor do `source_record`, do `case_id`, do
+`batch_ref` e, com a API 0.15.0 ou superior, do `custom_status`, sem
+saber o campo, e vale em `list_cases` e em `count_cases`:
 
 ```python
 pagina = client.list_cases(
@@ -311,10 +319,68 @@ chips = client.count_cases(
 
 Não diferencia maiúsculas, mas diferencia acentos, e nomes de chave não
 entram. Soma com os demais filtros, e o `total` e os totais saem exatos.
-Até 200 caracteres; uma busca que passa de 15 s volta como `APIHTTPError`
-com `status_code=400`, então mande sempre o período. Numa API anterior à
+Até 200 caracteres; uma busca que passa de 120 s volta como `APIHTTPError`
+com `status_code=400`, então mande sempre o período. O `timeout` do
+cliente, de 30 s por padrão, corta antes: uma busca mais longa volta como
+`APITimeoutError`. Numa API anterior à
 0.12.0, o parâmetro é ignorado e a listagem vem **sem** a busca. Ver
 [Endpoints](../api/endpoints.md#get-listar-e-contar).
+
+### Status customizado
+
+Desde o SDK 0.13.0, com a API 0.15.0 ou superior. `custom_status` é o
+estado de controle **próprio de quem publica**, independente do `status`
+do ciclo de vida: texto livre de 1 a 100 caracteres, sem caractere de
+controle ou invisível e sem espaço nas pontas, guardado como veio. A
+regra completa está em [Endpoints](../api/endpoints.md#status-customizado).
+
+```python
+from casehub import CLEAR
+
+client.upsert_case(
+    environment='prod',
+    automation='minha-automacao',
+    case_id='a1b2c3',
+    status='em_andamento',
+    started_at='2026-12-01T09:00:00-03:00',
+    custom_status='aguardando_retorno',
+)
+
+# troca só ele, e só se ainda estiver como foi lido (senão 409)
+client.patch_case_status(
+    'prod',
+    'minha-automacao',
+    'a1b2c3',
+    custom_status='aprovado',
+    expected_custom_status='aguardando_retorno',
+)
+
+# limpa (manda null) e consulta
+client.patch_case_status(
+    'prod', 'minha-automacao', 'a1b2c3', custom_status=CLEAR
+)
+pagina = client.list_cases(custom_status=['aguardando_retorno', 'aprovado'])
+totais = client.count_cases(group_by='custom_status', source_schema='registro.v1')
+
+# os valores em uso, sem a contagem
+client.list_custom_statuses(source_schema='registro.v1', environment='prod')
+# ['aguardando_retorno', 'aprovado']
+```
+
+| Detalhe | Comportamento |
+|---|---|
+| `None` e `CLEAR` | `None` quer dizer "não informado" e não vai no corpo — no `PUT`, omitir mantém o gravado. `CLEAR` vai como `null`: em `custom_status`, limpa; em `expected_custom_status`, exige que o caso ainda não tenha status customizado. |
+| itens do lote | vão como vieram, e `CLEAR` e `None` valem igual: os dois vão como `null`, e limpam. Para manter o gravado, não ponha a chave no item. |
+| `patch_case_status` | `status`, `custom_status` ou os dois. Os campos novos são nomeados, e a chamada posicional de antes (`patch_case_status(env, auto, id, 'concluido')`) continua igual. Sem nenhum dos dois, a API responde 400. |
+| filtro | `custom_status` em `list_cases` e em `count_cases`, como texto ou lista; a lista casa qualquer um dos valores (até 50), por igualdade exata. |
+| `list_custom_statuses` | atalho sobre `count_cases(group_by='custom_status')`, com os mesmos filtros: devolve os valores não nulos, na ordem da API, sem a contagem. Se a API cortar os grupos no teto, levanta `TruncatedResultError` em vez de devolver a lista pela metade — estreite os filtros. |
+
+!!! warning "Numa API anterior à 0.15.0, o filtro some em silêncio"
+    A escrita com `custom_status`, o `patch_case_status` sem `status` e
+    o `list_custom_statuses` voltam como `APIHTTPError` com
+    `status_code=400`. Já o **filtro** de `list_cases` e `count_cases` é
+    ignorado pela API, e a consulta vem inteira. Confira a versão antes
+    de depender dele.
 
 ### Schemas do registro
 
@@ -424,7 +490,7 @@ de quem chama:
 
 ## Tratamento de erro
 
-O SDK normaliza as falhas em seis exceções:
+O SDK normaliza as falhas em sete exceções:
 
 ```python
 from casehub.exceptions import (
@@ -434,6 +500,7 @@ from casehub.exceptions import (
     APIUnexpectedError,
     AttachmentChecksumError,
     OidcTokenError,
+    TruncatedResultError,
 )
 
 try:
@@ -456,6 +523,7 @@ except OidcTokenError:
 | `APITimeoutError` | Sem resposta no tempo. |
 | `OidcTokenError` | Falha ao obter o token. |
 | `AttachmentChecksumError` | O anexo baixado não confere com o sha256 da API. Expõe `expected` (`None` se a API não anunciou nenhum) e `received`. Não é erro HTTP: a resposta foi 200. |
+| `TruncatedResultError` | A API cortou a resposta no teto, e o método precisava dela inteira. Desde o SDK 0.13.0, e hoje só `list_custom_statuses` a levanta. Não é erro HTTP: a resposta foi 200. |
 | `APIUnexpectedError` | Qualquer outra. |
 
 ## Renovação de token e o retry em 401

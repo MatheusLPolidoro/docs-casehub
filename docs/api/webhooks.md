@@ -84,6 +84,7 @@ curl -sX POST https://casehub.interno/v1/webhooks \
 | `url` | string | — | Destino. `http` ou `https` absoluta. **Obrigatório.** |
 | `environment` | enum | todos | Regra: só casos desse ambiente. |
 | `status` | enum | todos | Regra: só casos nesse status. |
+| `custom_status` | string | todos | Regra: só casos com esse [status customizado](endpoints.md#status-customizado), por igualdade exata. Um valor só, como `status`. Desde a API 0.15.0. |
 | `batch_ref` | string | todos | Regra. |
 | `source_schema` | string | todos | Regra. |
 | `source_filters` | objeto | `{}` | Igualdades sobre `source_record` — o mesmo que `filter=chave=valor`. |
@@ -98,7 +99,10 @@ curl -sX POST https://casehub.interno/v1/webhooks \
 
 Toda regra omitida significa **todos**: uma assinatura sem regra nenhuma
 recebe tudo o que a automação produzir. Quem quer dois status cadastra
-dois webhooks — o mesmo que faria com dois `GET`.
+dois webhooks — o mesmo que faria com dois `GET`. Vale igual para o
+`custom_status`: a listagem aceita vários valores, a assinatura, um. No
+`PATCH` da assinatura, `custom_status` omitido mantém a regra, e `null` a
+limpa.
 
 !!! danger "O `secret` da resposta é a única vez que ele trafega"
     Guarde-o na hora. Nenhum `GET` devolve segredo, e não há como
@@ -189,6 +193,10 @@ duas contam para o mesmo teto (`CASEHUB_MAX_SOURCE_FILTERS`, default
     sem erro em lugar nenhum. O serviço avisa no log ao aceitar esse
     cadastro, mas não o recusa.
 
+    O mesmo vale para as regras de estado, `status` e `custom_status`:
+    o estado costuma mudar depois da criação. Desde a API 0.15.0, elas
+    geram o mesmo aviso com `cursor_field: created`.
+
 !!! warning "A regra é reavaliada na hora de entregar"
     Se você apertar a regra com um `PATCH`, o que já estava na fila e
     deixou de casar termina em `abandoned`, com o motivo no log de
@@ -265,6 +273,7 @@ X-Casehub-Signature: t=<epoch>,v1=<hmac_sha256_hex>
     "automation": "minha-automacao",
     "case_id": "a1b2c3",
     "status": "concluido",
+    "custom_status": "faturado",
     "batch_ref": "lote-a",
     "source_schema": "origem.v1",
     "source_record": {"referencia": "REF-12345"},
@@ -285,6 +294,11 @@ recorte de `fields`, ou nada com `include_source: false`.
 
 O tipo do evento é **derivado dos carimbos do caso**: `case.created`
 enquanto `created_at == updated_at`, `case.updated` depois disso.
+
+!!! warning "O objeto `case` pode ganhar chaves em versão minor"
+    Foi o que aconteceu com `custom_status` na API 0.15.0: o objeto
+    passou a trazê-lo, com `null` quando o caso não tem. Quem valida o
+    payload com schema estrito precisa aceitar chave nova.
 
 ---
 
