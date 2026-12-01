@@ -293,11 +293,15 @@ Change `adicionar-status-customizado` do `fast-casehub`, nos dois idiomas:
 - **`mudancas`**: seção com três abas (status customizado, teto da
   busca, SDK 0.13.0).
 
-**Lacuna conhecida**: o site nunca documentou a API 0.13.0 e 0.14.0
-(conditions por template, `/v1/imports` com Excel, CSV e TXT): não há
-página delas nem entrada em `mudancas`. Por isso a
-`custom_status_column` da importação também ficou de fora. Fica para
-uma atualização própria.
+**Lacuna conhecida**: a API 0.13.0 e a 0.14.0 foram documentadas direto
+na cópia `mkdocs/` do `fast-casehub`, e não aqui. No corte 1.10.0 isso
+veio para cá (a página `api/conditions`, o menu e os seis códigos de
+erro de conditions e da importação), senão a sincronização da cópia os
+apagaria. Ainda faltam a página de `/v1/imports` (Excel, CSV, TXT,
+cenários, `custom_status_column`) e as entradas da 0.13.0 e da 0.14.0
+em `mudancas`. **Antes de sincronizar a cópia, compare-a com a origem
+declarada no `mkdocs/README.md` do `fast-casehub`**: o que existir só
+lá precisa vir para cá primeiro.
 
 No corte (2026-12-01), `VERSION` 1.9.0 → 1.10.0, e selos, aviso da capa,
 instalação e "Versões atuais" em API 0.15.0 / SDK 0.13.0.

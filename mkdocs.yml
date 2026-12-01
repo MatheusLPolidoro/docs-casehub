@@ -49,6 +49,7 @@ nav:
       - Endpoints: api/endpoints.md
       - Schemas do registro: api/schemas.md
       - Templates de montagem: api/templates.md
+      - Conditions por template: api/conditions.md
       - Webhooks: api/webhooks.md
       - Entregas para outras APIs: api/entregas.md
       - Erros: api/erros.md
@@ -140,6 +141,7 @@ plugins:
             Entregas para outras APIs: Delivering to other APIs
             Schemas do registro: Record schemas
             Templates de montagem: Render templates
+            Conditions por template: Conditions per template
             Cliente síncrono: Synchronous client
             Cliente assíncrono: Asynchronous client
             Operação: Operations
