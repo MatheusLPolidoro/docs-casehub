@@ -8,6 +8,73 @@ Current versions: **API 0.12.0** and **SDK 0.12.0**.
 
 ---
 
+## Custom status — API 0.15.0 and SDK 0.13.0
+
+=== "Custom status"
+
+    **What changed.** Cases gain the `custom_status` field: the
+    publisher's own control state, independent of the lifecycle
+    `status`. It is free text of 1 to 100 characters, with no control or
+    invisible character and no surrounding space, stored as it came. On
+    the `PUT` and on batch items, omitted keeps the stored value and
+    `null` clears it. The case `PATCH` now changes `status`,
+    `custom_status` or both, with `expected_custom_status` for the
+    conditional change (`null` requires the case to have none yet). The
+    listing and the totals gain the repeatable `custom_status` filter,
+    and the totals, `group_by=custom_status` — which is also how you find
+    out which values exist, with no dedicated route. `search` now also
+    looks in the field, and webhook subscriptions gain the
+    `custom_status` rule. See
+    [Endpoints](api/endpoints.md#custom-status).
+
+    **What to do.** Nothing, if you do not use it: the previous `PUT`,
+    batch and `PATCH` bodies are still accepted, with the same effect,
+    and do not erase a value another process stored. But every case the
+    API returns — and the webhook's `case` object — now carries the
+    `custom_status` key, with `null` when there is none: whoever
+    validates the payload with a strict schema must accept the new key.
+    The value shows up in logs and traces, like `batch_ref`'s, so do not
+    store personal data in it. On an API older than 0.15.0, the filter is
+    ignored without error, and the query comes back whole.
+
+=== "Search ceiling"
+
+    **What changed.** The text search (`search`) is now cut after 120 s,
+    no longer after 15 s: a search without a period on a large
+    automation, which used to come back `400 invalid_request`, has time
+    to finish. Past the ceiling, the response is still
+    `400 invalid_request`, with the same `WARNING` log. It holds in
+    production since 2026-11-27, and goes into the 0.15.0 record. See
+    [Endpoints](api/endpoints.md#get-list-and-count).
+
+    **What to do.** Nothing in the contract. The SDK waits 30 s by
+    default (`timeout`): a longer search comes back as `APITimeoutError`
+    before the API's cut. Whoever searches without a period raises the
+    client's `timeout`, or keeps sending the period (`started_from`),
+    which is still the cheap path.
+
+=== "SDK 0.13.0"
+
+    **What changed.** `custom_status` on `upsert_case`, on
+    `upsert_cases_batch` items, on `list_cases` and on `count_cases`, in
+    both clients. `patch_case_status` gets an optional `status` and the
+    keyword arguments `custom_status` and `expected_custom_status`. The
+    `CLEAR` sentinel sends `null` (clear), and `None` still means "not
+    given". `list_custom_statuses` returns the values in use from the
+    totals, and raises `TruncatedResultError` if the response comes back
+    cut. In the CLI, `--custom-status`, `--clear-custom-status`,
+    `--expected-custom-status`, `--expect-no-custom-status` and the
+    **Custom Status** column in `list-cases`. See
+    [Synchronous client](sdk/cliente.md#custom-status) and
+    [CLI](sdk/cli.md#custom-status).
+
+    **What to do.** Nothing: the previous positional call of
+    `patch_case_status` stays the same, and whoever does not pass the
+    new fields sends the same body as before. The new features require
+    API 0.15.0.
+
+---
+
 ## Text search and redacted query — API 0.12.0 and SDK 0.12.0
 
 === "Text search"
@@ -18,8 +85,8 @@ Current versions: **API 0.12.0** and **SDK 0.12.0**.
     `case_id` or of `batch_ref`. Case is ignored but accents are not, and
     key names are not searched. It adds up with the other filters, and
     `total`, paging and the totals by status come out exact. Up to 200
-    characters; a search that takes longer than 15 s answers
-    `400 invalid_request`. See
+    characters; a search that takes longer than 15 s (120 s since
+    2026-11-27) answers `400 invalid_request`. See
     [Endpoints](api/endpoints.md#get-list-and-count).
 
     **What to do.** Nothing, if you do not use it: without `search`, the

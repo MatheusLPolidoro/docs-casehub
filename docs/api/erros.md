@@ -23,7 +23,7 @@ inesperadas — um bug interno não escapa em outro formato.
 | `invalid_source_record` | 400 | `source_record` não é objeto JSON, ou carrega o caractere nulo (`U+0000`). |
 | `source_record_too_large` | 413 | Acima de `CASEHUB_MAX_SOURCE_RECORD_BYTES`. |
 | `case_not_found` | 404 | O caso não existe. |
-| `status_conflict` | 409 | O `expected_status` do `PATCH` não bate com o estado atual — e nada foi escrito. |
+| `status_conflict` | 409 | O `expected_status` do `PATCH` — ou, desde a API 0.15.0, o `expected_custom_status` — não bate com o estado atual, e nada foi escrito. |
 | `invalid_webhook_url` | 400 | A `url` da assinatura não é `http(s)` absoluta; ou veio `null` num `PATCH`. |
 | `invalid_request_spec` | 400 | A especificação de requisição é malformada: diretiva desconhecida, caminho inválido, expressão regular que não compila, ou um dos tetos estourado. |
 | `invalid_connection_config` | 400 | A conexão de destino não serve ao modo declarado: campo obrigatório ausente, `base_url` sem `https` ou apontando para endereço interno, nome repetido na automação. |

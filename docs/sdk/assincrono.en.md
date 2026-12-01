@@ -69,6 +69,13 @@ So do the API 0.10.0 ones: the six template methods
 `render_template` on `get_case` and `list_cases`. See
 [Synchronous client](cliente.md#render-templates).
 
+And the API 0.15.0 ones, since SDK 0.13.0: `custom_status` on
+`upsert_case`, on batch items, on `list_cases` and on `count_cases`,
+`custom_status` and `expected_custom_status` on `patch_case_status`, the
+`CLEAR` sentinel and `list_custom_statuses` — here,
+`await client.list_custom_statuses(source_schema='registro.v1')`. See
+[Synchronous client](cliente.md#custom-status).
+
 ## Sharing between concurrent tasks
 
 `httpx.AsyncClient` is *task-safe*, so a single instance can be shared by

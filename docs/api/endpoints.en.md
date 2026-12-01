@@ -9,11 +9,11 @@ way to obtain the credential.
 | Method | Route | What it does |
 |---|---|---|
 | `PUT` | `/v1/cases/{environment}/{automation}/{case_id}` | Creates or updates a case. |
-| `PATCH` | `/v1/cases/{environment}/{automation}/{case_id}` | Changes only a case's status. |
+| `PATCH` | `/v1/cases/{environment}/{automation}/{case_id}` | Changes only a case's state: the status and, since API 0.15.0, the custom status. |
 | `POST` | `/v1/cases/batch` | Creates or updates several cases. |
 | `GET` | `/v1/cases/{environment}/{automation}/{case_id}` | Fetches one case. |
 | `GET` | `/v1/cases` | Lists and counts cases. |
-| `GET` | `/v1/cases/totals` | Counts cases by environment, status and `source_schema`, since API 0.9.0, and by batch, since 0.11.0. |
+| `GET` | `/v1/cases/totals` | Counts cases by environment, status and `source_schema`, since API 0.9.0, by batch, since 0.11.0, and by custom status, since 0.15.0. |
 
 **Case attachments** (since API 0.8.0)
 
@@ -63,6 +63,7 @@ Idempotent: repeating the same payload leaves the same state.
 | `temporal_workflow_id` | string | — | Correlation, with no foreign key. |
 | `temporal_run_id` | string | — | Correlation, with no foreign key. |
 | `on_conflict` | enum | — | `update` (default) or `merge`, since API 0.9.0. See [Merging `source_record`](#merging-source_record). |
+| `custom_status` | string | — | The publisher's own control state, since API 0.15.0. Omitted keeps the stored value; `null` clears it. See [Custom status](#custom-status). |
 
 **Response** `200` — `{"created": true}` the first time, `false`
 afterwards.
@@ -130,7 +131,8 @@ result is
   both contributions. Resending the same body leaves the same record.
 - **The other fields follow `update`**: `status`, `started_at`,
   `batch_ref` and `finished_at` replace the stored values when sent;
-  `source_schema` and `temporal_*` keep the stored value when omitted.
+  `source_schema`, `custom_status` and `temporal_*` keep the stored value
+  when omitted.
 - **A case that does not exist** is created with the record you sent,
   and the response is `{"created": true}`. An omitted `source_record`
   keeps the stored one, and `{}` changes nothing — under `update`, `{}`
@@ -152,23 +154,82 @@ result is
 
 ---
 
-## `PATCH` — change only the status
+## Custom status
+
+Since API 0.15.0. `status` is the lifecycle shared by every automation, a
+closed enum. A publisher with control states of its own
+(`aguardando_retorno`, `reprocessar_lote_2`...) stores them in
+`custom_status`: free text, optional and **independent** of `status` —
+nothing in the API relates one to the other, and changing one does not
+touch the other.
+
+```json
+{
+  "status": "em_andamento",
+  "started_at": "2026-12-01T09:00:00-03:00",
+  "custom_status": "aguardando_retorno"
+}
+```
+
+| Detail | Behavior |
+|---|---|
+| value | 1 to 100 characters, with no control, invisible formatting or line separator character (Unicode categories `Cc`, `Cf`, `Cs`, `Zl` and `Zp`) and no leading or trailing space |
+| how it is stored | as it came: not trimmed, not lowercased, and with no list of allowed values |
+| outside the rule | `400 invalid_request`; in a batch, only the item goes to `errors[]` |
+| `PUT` and each batch item | omitted **keeps** the stored value, `null` clears it and a value replaces it |
+| `merge` and `skip` | `merge` follows the same rule; `skip` writes nothing |
+| response | every case the API returns carries the `custom_status` key, with `null` when the case has none |
+| change without resending the case | through the [`PATCH`](#patch-change-only-the-state), with an optional condition |
+| query | the `custom_status` filter on the [listing](#get-list-and-count) and on the [totals](#get-totals), and `group_by=custom_status` |
+| search | `search` also looks in `custom_status` |
+| delivery | the webhook's `case` object carries the field, and a render template reads it with `{"$from": "case.custom_status"}`; changing only it moves `updated_at` and produces `case.updated` |
+| subscription | a `custom_status` rule, with a single value — see [Webhooks](webhooks.md#registering) |
+| cost | the filter uses a partial index, holding only the cases that have the field: an automation that does not use it pays nothing on writes |
+
+!!! tip "Omitted keeps, on purpose"
+    It differs from `batch_ref`, which the `PUT` always replaces: a
+    publisher that already sends a periodic `PUT` without knowing the
+    field does not erase what another process stored. To clear it, send
+    `null`.
+
+!!! warning "It is a control label, not a place for personal data"
+    The value shows up in the access log, in the HTTP server's access
+    line and in the trace, like `batch_ref`'s — see
+    [Observability](../operacao/observabilidade.md).
+
+!!! tip "On an API older than 0.15.0"
+    A write with `custom_status` is rejected with `400`, because the
+    contract is strict, and so is `group_by=custom_status`. The
+    `custom_status` **filter** on the listing and the totals, however, is
+    ignored without error, and the query comes back **whole**. Check the
+    version (`/v1/openapi.json`) before relying on it.
+
+---
+
+## `PATCH` — change only the state
 
 ```
 PATCH /v1/cases/{environment}/{automation}/{case_id}
 ```
 
-Changes `status` and nothing else. It exists because `PUT` and the batch
-both require `status` **and** `started_at`: to correct just the state you
-would have to read the case first and rewrite the rest identically — two
-calls, with a window between them.
+Changes `status`, `custom_status` (since API 0.15.0) or both, and nothing
+else. It exists because `PUT` and the batch both require `status`
+**and** `started_at`: to correct just the state you would have to read
+the case first and rewrite the rest identically — two calls, with a
+window between them.
 
-**Body**
+**Body** — at least one of `status` and `custom_status`.
 
 | Field | Type | Required | Note |
 |---|---|:---:|---|
-| `status` | enum | ✅ | The new state. |
+| `status` | enum | — | The new state. Omitted, the stored one does not change; `null` is rejected. Required on an API older than 0.15.0. |
 | `expected_status` | enum | — | The state you believe the case is in right now. |
+| `custom_status` | string | — | The new [custom status](#custom-status), since API 0.15.0. Omitted, the stored one does not change; `null` clears it. |
+| `expected_custom_status` | string | — | The custom status you believe the case has right now, since API 0.15.0. `null` requires the case to have **none yet**. |
+
+```json
+{"custom_status": "aprovado", "expected_custom_status": "aguardando_retorno"}
+```
 
 **Response** `200` — the updated case, without `source_record`.
 
@@ -181,11 +242,25 @@ calls, with a window between them.
     Omitted, the change is unconditional. That suits manual correction,
     where the caller already knows what they are doing.
 
+    `expected_custom_status` does the same for the custom status. With
+    both, both must match.
+
+!!! tip "`expected_custom_status: null` claims a free case"
+    It requires the case to have **no** custom status yet. Two processes
+    that read the same free case and try to mark it at the same time do
+    not trample each other: only the first one writes, and the second
+    gets `409`.
+
 | Situation | Response |
 |---|---|
 | Changed | `200` with the case |
-| `expected_status` does not match | `409`, code `status_conflict` |
+| `expected_status` or `expected_custom_status` does not match | `409`, code `status_conflict` |
+| Neither `status` nor `custom_status`, or `status: null` | `400`, code `invalid_request` |
 | Case does not exist | `404`, code `case_not_found` |
+
+Changing only `custom_status` is a change to the case like any other: it
+moves `updated_at` and produces `case.updated` for the
+[subscriptions](webhooks.md).
 
 ---
 
@@ -206,7 +281,8 @@ POST /v1/cases/batch
 | `cases` | list | ✅ | 1 to `CASEHUB_MAX_BATCH_ITEMS` items (default 1000). |
 
 Each item accepts the same fields as the `PUT`, plus `case_id` — which here
-is **optional**.
+is **optional**. Since API 0.15.0, that includes `custom_status`, with the
+same rule: omitted keeps the stored value, and `null` clears it.
 
 **Response** `200`
 
@@ -293,10 +369,11 @@ GET /v1/cases
 | `environment` | |
 | `automation` | Under OIDC the token already restricts it — see below. |
 | `status` | |
+| `custom_status` | The [custom status](#custom-status), by exact equality (case and accents matter), since API 0.15.0. Repeatable: matches any of the values, up to 50 distinct ones. Does not count towards the filter ceiling, and a case without a custom status never matches. A value outside the write rule is `400 invalid_request`. |
 | `filter` / `ne` / `exists` / `not_exists` | Filters over `source_record` — see below. |
 | `present` / `blank` / `matches` / `not_matches` / `in` / `not_in` | Same, since API 0.7.0. |
 | `conditions` | The whole grammar as JSON, with `any`/`all` groups. |
-| `search` | A term in any value of `source_record`, in `case_id` or in `batch_ref`, since API 0.12.0 — see below. |
+| `search` | A term in any value of `source_record`, in `case_id` or in `batch_ref`, since API 0.12.0, and in `custom_status`, since 0.15.0 — see below. |
 | `render_with` | Shows, on each item, what a subscription would send — see below. |
 | `render_template` / `render_connection` | Shows, on each item, what a render template builds, since API 0.10.0 — see below. |
 | `batch_ref` | |
@@ -458,7 +535,7 @@ with the simple parameters — and shares the same ceiling.
 Since API 0.12.0, `search=<term>` matches the case in which the term
 appears as **part of the text** of some value of `source_record` —
 text, number or boolean, at any level, including inside lists —, of
-`case_id` or of `batch_ref`:
+`case_id`, of `batch_ref` or, since API 0.15.0, of `custom_status`:
 
 ```
 GET /v1/cases?search=maria&started_from=2026-11-01T00:00:00-03:00
@@ -481,9 +558,9 @@ GET /v1/cases?search=maria&started_from=2026-11-01T00:00:00-03:00
     The search uses no index: it reads the records left after the other
     filters, and its time grows with the cases in the period — expect
     seconds, not milliseconds, on an automation with tens of thousands
-    of cases in the period. A query that takes longer than 15 seconds is
-    cut and answers `400 invalid_request`, asking for a shorter period
-    (`started_from`) or a more specific term.
+    of cases in the period. A query that takes longer than 120 seconds
+    (15 until 2026-11-27) is cut and answers `400 invalid_request`,
+    asking for a shorter period (`started_from`) or a more specific term.
 
 !!! note "The term goes to no log or trace"
     The term may be personal data. The API records only its length, and
@@ -575,7 +652,8 @@ Since API 0.9.0. How many cases match the filters, and how many in each
 group — without fetching a page of cases or reading `source_record`. It is
 the route for a dashboard: the listing counts one set per call and returns
 a page along with it; the totals return every combination in a single
-query. Grouping by batch (`batch_ref`) exists since 0.11.0.
+query. Grouping by batch (`batch_ref`) exists since 0.11.0, and by custom
+status (`custom_status`), since 0.15.0.
 
 ```
 GET /v1/cases/totals?environment=prod&group_by=source_schema&group_by=status
@@ -598,8 +676,8 @@ GET /v1/cases/totals?environment=prod&group_by=source_schema&group_by=status
 
 | Parameter | Note |
 |---|---|
-| The listing's filters | All of `GET /v1/cases` — `environment`, `automation`, `status`, `batch_ref`, `source_schema`, the dates, the cursor, `filter` and the operators over `source_record`, `conditions` and, since API 0.12.0, `search` —, optional, with the same semantics and the same errors. |
-| `group_by` | Repeatable: `environment`, `status`, `source_schema` and, since API 0.11.0, `batch_ref`, without repetition. Without it, only `total`. |
+| The listing's filters | All of `GET /v1/cases` — `environment`, `automation`, `status`, `batch_ref`, `source_schema`, the dates, the cursor, `filter` and the operators over `source_record`, `conditions`, since API 0.12.0, `search` and, since 0.15.0, `custom_status` —, optional, with the same semantics and the same errors. |
+| `group_by` | Repeatable: `environment`, `status`, `source_schema`, since API 0.11.0, `batch_ref` and, since 0.15.0, `custom_status`, without repetition. Without it, only `total`. |
 
 **The response**
 
@@ -614,9 +692,10 @@ GET /v1/cases/totals?environment=prod&group_by=source_schema&group_by=status
     Groups come sorted by the dimensions, in `group_by` order, by code
     point (`A` before `a`, which comes before `b`), with `null` last. A
     case without `source_schema` lands in the `"source_schema": null`
-    group, a case without a batch in the `"batch_ref": null` group, and a
-    combination with no cases does not appear — the dashboard fills in
-    zero for whatever it needs to show.
+    group, a case without a batch in the `"batch_ref": null` group, a
+    case without a custom status in the `"custom_status": null` group,
+    and a combination with no cases does not appear — the dashboard fills
+    in zero for whatever it needs to show.
 
 !!! note "Cutting does not change `total`"
     Beyond 1000 groups, the response carries the first 1000 and
@@ -629,8 +708,9 @@ GET /v1/cases/totals?environment=prod&group_by=source_schema&group_by=status
 !!! warning "An unknown or repeated dimension is 400"
     `group_by=case_id`, `group_by=automation` and
     `group_by=status&group_by=status` answer `400 invalid_request` — and
-    so does `group_by=batch_ref` on an API older than 0.11.0. The
-    automation is always the token's, as in the listing.
+    so does `group_by=batch_ref` on an API older than 0.11.0, and
+    `group_by=custom_status` on one older than 0.15.0. The automation is
+    always the token's, as in the listing.
 
 **Batches on a dashboard** — since API 0.11.0, it takes two calls:
 
@@ -656,6 +736,36 @@ The first gives each batch's total, complete; the second, the split by
 status. Do not add up the second to get a batch's total: when it comes
 with `truncated: true`, the last batch is incomplete. If batches with
 statuses go past the ceiling, narrow them by date, with `started_from`.
+
+**Which custom status values exist** — since API 0.15.0, through the
+totals themselves: there is no dedicated route. Each group of
+`group_by=custom_status` is a value in use, with how many cases have it,
+and the filters say where from (`source_schema`, `environment`, `status`,
+dates...):
+
+```
+GET /v1/cases/totals?group_by=custom_status&source_schema=registro.v1&environment=prod
+```
+
+```json
+{
+  "total": 1520,
+  "group_by": ["custom_status"],
+  "groups": [
+    {"custom_status": "aprovado", "count": 300},
+    {"custom_status": "em_analise", "count": 1200},
+    {"custom_status": null, "count": 20}
+  ],
+  "truncated": false
+}
+```
+
+Drop the `"custom_status": null` group — the cases without a custom
+status — and check `truncated` before treating the list as complete: the
+value is free, so there may be many groups, and the ceiling of 1000
+applies. A date window (`started_from`) narrows it. In the SDK, it is
+`list_custom_statuses` — see
+[Synchronous client](../sdk/cliente.md#custom-status).
 
 **Performance** — with fixed filters (`environment`, `status`,
 `source_schema`...), the count comes from a dedicated index, without

@@ -8,6 +8,73 @@ Versões atuais: **API 0.12.0** e **SDK 0.12.0**.
 
 ---
 
+## Status customizado — API 0.15.0 e SDK 0.13.0
+
+=== "Status customizado"
+
+    **O que mudou.** O caso ganha o campo `custom_status`: o estado de
+    controle próprio de quem publica, independente do `status` do ciclo
+    de vida. É texto livre de 1 a 100 caracteres, sem caractere de
+    controle ou invisível e sem espaço nas pontas, guardado como veio.
+    No `PUT` e nos itens do lote, omitido mantém o gravado e `null`
+    limpa. O `PATCH` de caso passa a trocar o `status`, o
+    `custom_status` ou os dois, com `expected_custom_status` para a
+    troca condicional (`null` exige que o caso ainda não tenha um). A
+    listagem e os totais ganham o filtro `custom_status`, repetível, e
+    os totais, `group_by=custom_status` — que é também como se descobre
+    quais valores existem, sem rota própria. `search` passa a procurar
+    também no campo, e a assinatura de webhook ganha a regra
+    `custom_status`. Ver
+    [Endpoints](api/endpoints.md#status-customizado).
+
+    **O que fazer.** Nada, para quem não usa: o corpo de antes do `PUT`,
+    do lote e do `PATCH` continua aceito, com o mesmo efeito, e não
+    apaga o valor que outro processo tenha gravado. Mas todo caso
+    devolvido pela API — e o objeto `case` do webhook — passa a trazer a
+    chave `custom_status`, com `null` quando não tem: quem valida o
+    payload com schema estrito precisa aceitar a chave nova. O valor
+    aparece em log e trace, como o de `batch_ref`, então não grave dado
+    pessoal nele. Numa API anterior à 0.15.0, o filtro é ignorado sem
+    erro, e a consulta vem inteira.
+
+=== "Teto da busca"
+
+    **O que mudou.** A busca textual (`search`) passa a ser cortada
+    depois de 120 s, e não mais de 15 s: uma busca sem período numa
+    automação grande, que antes voltava `400 invalid_request`, tem tempo
+    de terminar. Passou do teto, a resposta continua
+    `400 invalid_request`, com o mesmo log `WARNING`. Vale em produção
+    desde 2026-11-27, e entra no registro da 0.15.0. Ver
+    [Endpoints](api/endpoints.md#get-listar-e-contar).
+
+    **O que fazer.** Nada no contrato. O SDK espera 30 s por padrão
+    (`timeout`): uma busca mais longa volta como `APITimeoutError`
+    antes do corte da API. Quem busca sem período sobe o `timeout` do
+    cliente, ou continua mandando o período (`started_from`), que segue
+    sendo o caminho barato.
+
+=== "SDK 0.13.0"
+
+    **O que mudou.** `custom_status` em `upsert_case`, nos itens de
+    `upsert_cases_batch`, em `list_cases` e em `count_cases`, nos dois
+    clientes. `patch_case_status` ganha `status` opcional e
+    `custom_status` e `expected_custom_status` nomeados. O sentinela
+    `CLEAR` manda `null` (limpar), e `None` continua sendo "não
+    informado". `list_custom_statuses` devolve os valores em uso a
+    partir dos totais, e levanta `TruncatedResultError` se a resposta
+    vier cortada. Na CLI, `--custom-status`, `--clear-custom-status`,
+    `--expected-custom-status`, `--expect-no-custom-status` e a coluna
+    **Custom Status** em `list-cases`. Ver
+    [Cliente síncrono](sdk/cliente.md#status-customizado) e
+    [CLI](sdk/cli.md#status-customizado).
+
+    **O que fazer.** Nada: a chamada posicional de antes de
+    `patch_case_status` continua igual, e quem não passa os campos novos
+    manda o mesmo corpo de antes. Exige a API 0.15.0 para os recursos
+    novos.
+
+---
+
 ## Busca textual e query redigida — API 0.12.0 e SDK 0.12.0
 
 === "Busca textual"
@@ -18,8 +85,8 @@ Versões atuais: **API 0.12.0** e **SDK 0.12.0**.
     listas), do `case_id` ou do `batch_ref`. Não diferencia maiúsculas,
     mas diferencia acentos, e nomes de chave não entram. Soma com os
     demais filtros, e o `total`, a paginação e os totais por status saem
-    exatos. Até 200 caracteres; uma busca que passa de 15 s responde
-    `400 invalid_request`. Ver
+    exatos. Até 200 caracteres; uma busca que passa de 15 s (120 s desde
+    2026-11-27) responde `400 invalid_request`. Ver
     [Endpoints](api/endpoints.md#get-listar-e-contar).
 
     **O que fazer.** Nada, para quem não usa: sem `search`, a resposta é

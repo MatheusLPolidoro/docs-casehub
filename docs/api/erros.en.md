@@ -23,7 +23,7 @@ failures too — an internal bug does not escape in another format.
 | `invalid_source_record` | 400 | `source_record` is not a JSON object, or carries the null character (`U+0000`). |
 | `source_record_too_large` | 413 | Above `CASEHUB_MAX_SOURCE_RECORD_BYTES`. |
 | `case_not_found` | 404 | The case does not exist. |
-| `status_conflict` | 409 | The `PATCH`'s `expected_status` does not match the current state — and nothing was written. |
+| `status_conflict` | 409 | The `PATCH`'s `expected_status` — or, since API 0.15.0, its `expected_custom_status` — does not match the current state, and nothing was written. |
 | `invalid_webhook_url` | 400 | The subscription `url` is not an absolute `http(s)` URL; or `null` came in a `PATCH`. |
 | `invalid_request_spec` | 400 | The request specification is malformed: unknown directive, invalid path, a regular expression that does not compile, or one of the ceilings exceeded. |
 | `invalid_connection_config` | 400 | The delivery connection does not fit the declared mode: required field missing, `base_url` without `https` or pointing at an internal address, duplicate name within the automation. |
