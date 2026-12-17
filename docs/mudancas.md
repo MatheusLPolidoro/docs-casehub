@@ -4,7 +4,20 @@ Registro das mudanças de comportamento que afetam quem integra. Não
 substitui o `CHANGELOG.md` de cada repositório — aqui ficam apenas as que
 mudam o **contrato** ou exigem ação de quem consome.
 
-Versões atuais: **API 0.15.0** e **SDK 0.13.0**.
+Versões atuais: **API 0.15.0** e **SDK 0.13.1**.
+
+---
+
+## Publicação no PyPI — SDK 0.13.1
+
+**O que mudou.** O SDK passa a ser publicado no
+[PyPI](https://pypi.org/project/casehub/), sob a licença MIT, e
+`pip install casehub` funciona sem configurar índice. O código é o da
+0.13.0: nenhum método, parâmetro ou comportamento mudou.
+
+**O que fazer.** Nada, para quem já usa a 0.13.0. As versões anteriores
+à 0.13.1 continuam só no registry interno, então quem fixa uma delas
+mantém a configuração de índice que já tem.
 
 ---
 

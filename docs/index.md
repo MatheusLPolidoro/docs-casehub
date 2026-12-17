@@ -20,13 +20,14 @@
      depende de rede externa para *aparecer*: sem internet o navegador mostra
      o texto alternativo de cada um, que diz a mesma coisa em palavras.
 
-     Todos estáticos, e cada um pelo seu motivo. Não há selo de versão no
-     PyPI porque o SDK é publicado num registry interno. Não há selo de
+     Todos estáticos, e cada um pelo seu motivo. O selo do SDK é estático
+     mesmo com o pacote no PyPI desde a 0.13.1: um selo dinâmico mudaria
+     sozinho, antes das páginas que descrevem a versão nova. Não há selo de
      cobertura porque **nenhum número de cobertura é declarado** nos dois
      repositórios — inventar um seria pior do que não ter o selo. As versões
      vêm do `pyproject.toml` de cada projeto e o piso de Python do
      `requires-python` dos dois; mexeu lá, mexa aqui. -->
-![SDK casehub](https://img.shields.io/badge/SDK%20casehub-0.13.0-1565c0)
+![SDK casehub](https://img.shields.io/badge/SDK%20casehub-0.13.1-1565c0)
 ![API fast-casehub](https://img.shields.io/badge/API%20fast--casehub-0.15.0-1565c0)
 ![Python](https://img.shields.io/badge/python-3.11%2B-34D058?logo=python&logoColor=white)
 ![Contrato](https://img.shields.io/badge/contrato-v1-6a1b9a)
@@ -82,7 +83,7 @@ Deploy, variáveis de ambiente e o que observar em produção.
 As mudanças de comportamento que afetam quem integra — e o que fazer
 sobre cada uma.
 
-!!! info "Esta documentação descreve a API 0.15.0 e o SDK 0.13.0"
+!!! info "Esta documentação descreve a API 0.15.0 e o SDK 0.13.1"
     São as versões correntes dos dois artefatos. Se você opera uma
     anterior, veja [O que mudou](mudancas.md) para saber o que difere — e
     o que exige ação de quem integra.

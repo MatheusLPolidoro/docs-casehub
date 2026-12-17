@@ -17,8 +17,8 @@ Requer **Python 3.11+**. As dependências de runtime são `httpx`,
 `typer`, `toml` e `rich`.
 
 !!! warning "Fixe a versão"
-    A versão atual do SDK é a **0.13.0**, e a da API é a **0.15.0**.
-    Prefira `pip install "casehub==0.13.0"` a instalar sem piso, para que
+    A versão atual do SDK é a **0.13.1**, e a da API é a **0.15.0**.
+    Prefira `pip install "casehub==0.13.1"` a instalar sem piso, para que
     um ambiente não acorde numa versão incompatível.
 
     Duas versões a evitar. A **0.8.0** tem dois defeitos nos anexos de
@@ -30,10 +30,11 @@ Requer **Python 3.11+**. As dependências de runtime são `httpx`,
     O que cada versão mudou para quem consome está em
     [O que mudou](mudancas.md).
 
-!!! info "Registry interno"
-    O pacote é publicado no registry interno, não no PyPI público. Se o
-    `pip` não encontrar, é a configuração de índice que falta
-    (`PIP_INDEX_URL` / `pip.conf`), não o nome do pacote.
+!!! info "PyPI"
+    Desde a 0.13.1 o pacote está no [PyPI](https://pypi.org/project/casehub/),
+    sob a licença MIT, e o `pip` o encontra sem configuração de índice.
+    As versões anteriores continuam só no registry interno: quem fixa uma
+    delas ainda precisa do `PIP_INDEX_URL` / `pip.conf` apontando para lá.
 
 ### Verificando a instalação
 
