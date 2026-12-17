@@ -89,7 +89,8 @@ e reescrever igual a cada `on_config` faria o watcher entrar em laço.
 
 `fast-casehub/mkdocs/` tem `docs/`, `hooks/`, `overrides/` e `mkdocs.yml`
 **copiados daqui** (origem registrada no `mkdocs/README.md` de lá), servidos
-pela VM de produção da API em `https://casehub.callink.com.br/mkdocs/`. Este
+pela VM de produção da API, no subcaminho `/mkdocs/` (o endereço está no
+`fast-casehub`, não aqui: este repositório é público). Este
 repositório continua sendo a fonte da verdade — **uma edição aqui não chega lá
 sozinha**: depois de promover, rode `fast-casehub/mkdocs/sincronizar.sh` e
 commite no fast-casehub. Tudo o que é só daquele destino (`site_url` do
