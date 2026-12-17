@@ -17,8 +17,8 @@ Requires **Python 3.11+**. The runtime dependencies are `httpx`, `typer`,
 `toml` and `rich`.
 
 !!! warning "Pin the version"
-    The current SDK version is **0.13.0**, and the API is at **0.15.0**.
-    Prefer `pip install "casehub==0.13.0"` over installing with no floor, so
+    The current SDK version is **0.13.1**, and the API is at **0.15.0**.
+    Prefer `pip install "casehub==0.13.1"` over installing with no floor, so
     that an environment does not wake up on an incompatible version.
 
     Two versions to avoid. **0.8.0** has two defects in case
@@ -30,10 +30,11 @@ Requires **Python 3.11+**. The runtime dependencies are `httpx`, `typer`,
     What each version changed for consumers is in
     [What changed](mudancas.md).
 
-!!! info "Internal registry"
-    The package is published to the internal registry, not to public PyPI.
-    If `pip` cannot find it, what is missing is the index configuration
-    (`PIP_INDEX_URL` / `pip.conf`), not the package name.
+!!! info "PyPI"
+    Since 0.13.1 the package is on [PyPI](https://pypi.org/project/casehub/),
+    under the MIT license, and `pip` finds it with no index configuration.
+    Earlier versions remain only on the internal registry: whoever pins one
+    of them still needs `PIP_INDEX_URL` / `pip.conf` pointing there.
 
 ### Verifying the installation
 

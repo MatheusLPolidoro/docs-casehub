@@ -21,13 +21,14 @@
      browser shows each one's alternative text, which says the same thing in
      words.
 
-     All static, each for its own reason. There is no PyPI version badge
-     because the SDK is published to an internal registry. There is no
+     All static, each for its own reason. The SDK badge stays static
+     even with the package on PyPI since 0.13.1: a dynamic badge would
+     change on its own, ahead of the pages that describe the new version. There is no
      coverage badge because **no coverage number is declared** in either
      repository — inventing one would be worse than having no badge. The
      versions come from each project's `pyproject.toml` and the Python floor
      from the `requires-python` of both; change those, change these. -->
-![SDK casehub](https://img.shields.io/badge/SDK%20casehub-0.13.0-1565c0)
+![SDK casehub](https://img.shields.io/badge/SDK%20casehub-0.13.1-1565c0)
 ![API fast-casehub](https://img.shields.io/badge/API%20fast--casehub-0.15.0-1565c0)
 ![Python](https://img.shields.io/badge/python-3.11%2B-34D058?logo=python&logoColor=white)
 ![Contract](https://img.shields.io/badge/contract-v1-6a1b9a)
@@ -83,7 +84,7 @@ Deploy, environment variables and what to watch in production.
 The behaviour changes that affect whoever integrates — and what to do about
 each one.
 
-!!! info "This documentation describes API 0.15.0 and SDK 0.13.0"
+!!! info "This documentation describes API 0.15.0 and SDK 0.13.1"
     Those are the current versions of the two artefacts. If you run an
     earlier one, see [What changed](mudancas.md) for the differences — and
     for what requires action from whoever integrates.

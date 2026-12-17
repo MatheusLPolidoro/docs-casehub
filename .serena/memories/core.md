@@ -2,7 +2,7 @@
 
 Documentação central do ecossistema CaseHub (a API `fast-casehub` e o SDK
 `casehub`). mkdocs-material, **português e inglês**, versionada por `mike` — a versão
-do site é própria (`VERSION`, hoje `1.10.0`), **não** a da API nem a do SDK, porque ele
+do site é própria (`VERSION`, hoje `1.10.1`), **não** a da API nem a do SDK, porque ele
 documenta os dois com números diferentes.
 
 **Publicada em dois lugares, a partir do mesmo `main`** (2026-08-21):
@@ -202,9 +202,11 @@ exemplos a fluxos já implementados. Saíram o nome de automação real (virou
 
 ### Selos e repositório na barra
 
-Quatro selos estáticos na capa (SDK, API, Python, contrato). **Não há selo de
-PyPI nem de cobertura**: o SDK vai para registry interno e nenhum número de
-cobertura é declarado nos dois repositórios — inventar um seria pior.
+Quatro selos estáticos na capa (SDK, API, Python, contrato). O SDK está no
+PyPI público desde a 0.13.1 (2026-12-17), mas o selo dele **continua
+estático**: um selo dinâmico do PyPI mudaria sozinho, antes das páginas que
+descrevem a versão nova. **Não há selo de cobertura**: nenhum número é
+declarado nos dois repositórios — inventar um seria pior.
 
 O `repo_url` aponta para **o repositório desta documentação no GitHub**, e não
 para o código: nem o `fast-casehub` nem o `casehub-connect` são públicos, e um
@@ -222,6 +224,14 @@ condição de exploração junto (`mudancas.md`); e, no `docs-param-manager`, qu
 `client_secret` reais permanecem num histórico e não foram rotacionados. As
 duas viraram descrição de mecanismo — o aviso no log de subida como
 verificação, e a regra de rotacionar o que alcança o histórico.
+
+### SDK no PyPI — site 1.10.1 (2026-12-17)
+
+`VERSION` 1.10.0 → 1.10.1, nos dois idiomas: selo e aviso da capa em SDK
+0.13.1, `instalacao` com a caixa "PyPI" no lugar de "Registry interno"
+(versões anteriores à 0.13.1 seguem só no registry interno), e uma entrada
+em `mudancas`. A cópia do `fast-casehub/mkdocs/` **não** foi sincronizada
+nesta rodada.
 
 ### Alinhamento com o codigo (2026-09-11)
 
